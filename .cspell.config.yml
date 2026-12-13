@@ -24,6 +24,7 @@ useIntlWordSegmentation: true
 validateDirectives: true
 version: '0.2'
 words:
+  - bootc
   - kito
   - kuron
   - kurone
