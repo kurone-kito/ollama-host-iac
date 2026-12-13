@@ -1,6 +1,7 @@
 allowCompoundWords: true
 dictionaries:
   - cpp
+  - cpp-legacy
   - en_US
   - en-gb
   - fullstack
@@ -22,10 +23,11 @@ language: en,ja
 useGitignore: true
 useIntlWordSegmentation: true
 validateDirectives: true
-version: '0.2'
+version: "0.2"
 words:
   - bootc
   - kito
   - kuron
   - kurone
   - kuroné
+  - rootfs
