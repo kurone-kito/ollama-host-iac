@@ -4,6 +4,7 @@ dictionaries:
   - cpp-legacy
   - en_US
   - en-gb
+  - fonts
   - fullstack
   - git
   - markdown
@@ -25,9 +26,14 @@ useIntlWordSegmentation: true
 validateDirectives: true
 version: "0.2"
 words:
+  - autovt
   - bootc
+  - cdboot
+  - dmsquash
+  - isomd
   - kito
   - kuron
   - kurone
   - kuroné
   - rootfs
+  - xorrisofs
