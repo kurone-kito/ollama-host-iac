@@ -1,0 +1,8 @@
+label: Ollama-host-Installer
+
+grub2:
+  timeout: 5
+  entries:
+    - name: Install Ollama Host
+      linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Ollama-host-Installer console=tty0 inst.graphical enforcing=0"
+      initrd: "/images/pxeboot/initrd.img"

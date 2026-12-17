@@ -1,8 +1,11 @@
 allowCompoundWords: true
 dictionaries:
   - cpp
+  - cpp-compound-words
+  - cpp-legacy
   - en_US
   - en-gb
+  - fonts
   - fullstack
   - git
   - markdown
@@ -22,9 +25,21 @@ language: en,ja
 useGitignore: true
 useIntlWordSegmentation: true
 validateDirectives: true
-version: '0.2'
+version: "0.2"
 words:
+  - autovt
+  - bootc
+  - cdboot
+  - dmsquash
+  - erroronfail
+  - isomd
   - kito
   - kuron
   - kurone
   - kuroné
+  - nochroot
+  - ondisk
+  - pxeboot
+  - rootfs
+  - smollm
+  - xorrisofs

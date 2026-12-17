@@ -1,0 +1,63 @@
+FROM quay.io/fedora/fedora-bootc:45
+
+RUN dnf install -y \
+    anaconda \
+    anaconda-dracut \
+    anaconda-gui \
+    anaconda-install-img-deps \
+    default-fonts-core-sans \
+    default-fonts-other-sans \
+    dracut-config-generic \
+    dracut-live \
+    dracut-network \
+    google-noto-sans-cjk-fonts \
+    grub2-efi-x64-cdboot \
+    grub2-pc-modules \
+    isomd5sum \
+    jq \
+    net-tools \
+    plymouth \
+    squashfs-tools \
+    xorrisofs \
+    && dnf clean all
+
+RUN mkdir -p /boot/efi \
+    && cp -ra /usr/lib/efi/*/*/EFI /boot/efi
+
+COPY installer/iso.yaml /usr/lib/image-builder/bootc/iso.yaml
+COPY installer/interactive-defaults.ks /usr/share/anaconda/interactive-defaults.ks
+COPY installer/storage.conf /etc/anaconda/conf.d/99-ohi-storage.conf
+
+RUN printf '%s\n' \
+    'install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda' \
+    >> /etc/passwd \
+    && printf '%s\n' 'install::14438:0:99999:7:::' >> /etc/shadow \
+    && passwd -d root
+
+RUN mv /usr/share/anaconda/list-harddrives-stub /usr/bin/list-harddrives \
+    && mv /usr/share/dnf5/repos.d /etc/anaconda.repos.d \
+    && ln -sfn /usr/lib/systemd/system/anaconda.target /etc/systemd/system/default.target \
+    && rm -f /usr/lib/systemd/system-generators/systemd-gpt-auto-generator \
+    && ln -sfn /usr/lib/systemd/system/anaconda-shell@.service /usr/lib/systemd/system/autovt@.service
+
+RUN mkdir -p /usr/lib/systemd/logind.conf.d \
+    && printf '[Login]\nReserveVT=2\n' \
+    > /usr/lib/systemd/logind.conf.d/anaconda-shell.conf
+
+RUN mkdir -p /etc/systemd/user/pipewire.service.d \
+    /etc/systemd/user/pipewire.socket.d \
+    && printf '[Unit]\nConditionUser=\n' \
+    | tee /etc/systemd/user/pipewire.service.d/allowroot.conf \
+    > /etc/systemd/user/pipewire.socket.d/allowroot.conf
+
+RUN mkdir -p "$(realpath /root)" \
+    && kernel="$(kernel-install list --json pretty | jq -r '.[] | select(.has_kernel == true) | .version')" \
+    && DRACUT_NO_XATTR=1 dracut \
+        --force \
+        --verbose \
+        --zstd \
+        --reproducible \
+        --no-hostonly \
+        --add "anaconda dmsquash-live" \
+        "/usr/lib/modules/${kernel}/initramfs.img" \
+        "${kernel}"

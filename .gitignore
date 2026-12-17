@@ -137,3 +137,6 @@ $RECYCLE.BIN/
 ### NeoVim ###
 # Project-local NeoVim config
 .nvim.lua
+
+### Others ###
+dist
