@@ -41,4 +41,5 @@ words:
   - ondisk
   - pxeboot
   - rootfs
+  - smollm
   - xorrisofs

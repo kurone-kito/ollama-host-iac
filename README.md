@@ -1,61 +1,102 @@
-# 📄 Generic repository template
+# 🦙 IaC of the Ollama host with Tailscale
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Linting](https://github.com/kurone-kito/template/actions/workflows/lint.yml/badge.svg)](https://github.com/kurone-kito/template/actions/workflows/lint.yml)
-[![CodeRabbit](https://img.shields.io/badge/review-CodeRabbit-green?logo=coderabbit)](https://www.coderabbit.ai/)
 
-A language-agnostic project template designed as the root of a hierarchy
-of derived templates.
+Generate an ISO installation image to set up an OS for an Ollama host based
+on Fedora bootc. Includes the following components:
 
-## Features
+- htop
+- ollama
+- tailscale
 
-- AI agent guidance with a single canonical guide and thin
-  per-harness adapters
-  ([canonical guide](AGENTS.md),
-  [Claude Code adapter](CLAUDE.md),
-  [Antigravity CLI adapter](GEMINI.md),
-  [GitHub Copilot adapter](.github/copilot-instructions.md),
-  [strategy notes](docs/ai-strategy.md))
-- CI/CD
-  - [CodeRabbit](https://www.coderabbit.ai/)
-  - [ImgBot](https://imgbot.net/)
-  - Linting on GitHub Actions
-  - Stale issues and pull requests management on GitHub Actions
-- [Conventional Commits](https://www.conventionalcommits.org/)
-- Documents for GitHub
-- Git attributes
-- Linters
-  - [CSpell](https://cspell.org/)
-  - [EditorConfig](https://editorconfig.org/)
-  - [MarkdownLint](https://github.com/DavidAnson/markdownlint)
+## System requirements
 
-### Recommended NeoVim / Vim plugins
+### Builder
 
-- [editorconfig-vim](https://github.com/editorconfig/editorconfig-vim) —
-  EditorConfig support
-- [cspell.nvim](https://github.com/davidmh/cspell.nvim) — CSpell
-  integration for NeoVim (via null-ls / none-ls)
+- RAM: >=16GB (>=32GB Recommended)
+- OS: Fedora (WSL2 is also supported)
 
-## Using this template
+### Host
 
-1. Click "Use this template" on GitHub to create your repository.
-2. Replace the LICENSE file if you prefer a different license.
-3. Review workflows under `.github/workflows` and adjust them to your needs.
-4. Customize the configuration files:
-   - `.editorconfig` sets editor rules.
-   - `.gitattributes` manages line ending normalization and export rules.
-   - `.imgbotconfig` controls image optimization.
-   - `.markdownlint.yml` and `.markdownlint-cli2.yaml` define Markdown
-     lint rules.
-   - `.cspell.config.yml` configures spell checking.
-   - `.coderabbit.yaml` contains CodeRabbit settings.
-   - `.vscode/` provides recommended settings for VS Code.
-5. Update documents in `.github/` such as CONTRIBUTING.md to match your
-   policies.
-6. Review `docs/ai-strategy.md`, then update `AGENTS.md` to reflect
-   your project specifics. `CLAUDE.md`, `GEMINI.md`, and
-   `.github/copilot-instructions.md` rarely need changes, since they
-   import or reference `AGENTS.md` instead of duplicating it.
+- RAM: >=4GB (>=64GB Recommended)
+- Storage: >=40GB (>=256GB Recommended)
+- Modern GPU (Recommended)
+
+## Building
+
+### Prepare the Fedora (WSL2 Example)
+
+```ps1
+wsl --update
+wsl --install FedoraLinux-45
+```
+
+### Launch the builder
+
+```sh
+./build.sh
+ls -lh ./dist
+```
+
+## installing
+
+- Storage: Recommended the auto partition setting
+  - If you choose to use manual partitioning, please follow the
+    configuration below:
+    - `/boot`: >=1GB (Recommended)
+    - `/boot/efi`: >=0.5GB
+    - `/`: >=16GB
+    - `/var`: >=16GB (You **MUST** split from `/`)
+- Create the user account.
+  - (optional) Enable the root account.
+
+## Test on post-install
+
+### Lightweight model example (0.3GB class)
+
+```sh
+ollama ps
+ollama pull smollm2:135m
+ollama run smollm2:135m
+```
+
+```txt
+>>> Hello.
+Hello! I'm ready to help you find your dream home. Do you have any specific
+areas in mind, such as apartments, houses, or hotels, that you would like
+to focus on?
+
+>>> Who're you?
+I'm a helpful AI designed to assist with personal and professional issues.
+I'm here to help you explore your thoughts and feelings, and I'm not ready
+to assume your role.
+
+>>> Are you AI agent?
+I'm a helpful AI designed to assist with personal and professional issues.
+I'm not ready to assume your role. Please feel free to share your thoughts
+and feelings, and I'll do my best to help you explore your goals and
+aspirations.
+
+>>> /bye
+```
+
+### Semi-light model example (1GB class)
+
+```sh
+ollama ps
+ollama pull bonsai-2:2b
+ollama run bonsai-2:2b
+```
+
+```txt
+>>> こんにちは
+こんにちは！おはようございます～
+
+どうなっているんですか、それともどんなことがあればお手助けできるのよね？
+一生に話してみましょうか～！
+
+>>> /bye
+```
 
 ## License
 
