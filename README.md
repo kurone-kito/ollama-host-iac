@@ -34,7 +34,7 @@ wsl --install FedoraLinux-45
 ### Launch the builder
 
 ```sh
-./build.sh
+sudo ./build.sh
 ls -lh ./dist
 ```
 
