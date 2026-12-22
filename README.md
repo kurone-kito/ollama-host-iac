@@ -124,3 +124,5 @@ clients before enabling workloads. The existing Ollama listener binds
 all interfaces. Check LAN firewall rules separately from tailnet grants.
 
 See [Minecraft setup](docs/minecraft.md) for the optional game server.
+
+See [OpenClaw setup](docs/openclaw.md) for the private retrieval lab.

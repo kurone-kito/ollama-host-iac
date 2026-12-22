@@ -1,0 +1,23 @@
+[Unit]
+Description=Local OpenClaw lab
+After=ollama.service
+Requires=ollama.service
+
+[Container]
+Image=ghcr.io/openclaw/openclaw:latest
+ContainerName=ohi-openclaw
+User=1000:1000
+Network=ohi-ai.network
+Volume=/var/lib/ohi/openclaw:/home/node/.openclaw:Z
+Volume=/var/lib/ohi/auth:/home/node/.config/openclaw:Z
+EnvironmentFile=/etc/ohi/openclaw.env
+Exec=node dist/index.js gateway --bind loopback --allow-unconfigured
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+MemoryMax=1536M
+CPUWeight=50
+TimeoutStartSec=1200
+Restart=on-failure
+RestartSec=30
