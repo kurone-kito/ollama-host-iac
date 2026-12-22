@@ -101,3 +101,24 @@ ollama run bonsai-2:2b
 ## License
 
 [MIT](./LICENSE)
+
+## Optional Podman workloads
+
+The host includes Podman and system Quadlets. Boot starts only the
+original appliance services. Run `server-mode status` to inspect the
+host. Preview with `server-mode streaming --dry-run`. On a 16 GiB
+machine run `sudo server-mode normal`, `sudo server-mode streaming` or
+`sudo server-mode research`. These set transient Ollama ceilings of
+8, 5 and 11 GiB respectively. Reboot resets the profile. On 4 GiB
+keep the boot defaults. CPU weights are relative, not guarantees.
+
+Create root-owned files under `/etc/ohi/ohi-NAME.enabled` listing one
+allowed mode per line for each installed `ohi-NAME.service`. Empty files
+stop that workload on the next switch. Stop it before removing its marker.
+Drain requests before switching. Counters can race incoming requests
+and hard limits can cause OOM kills. Changes are sequential. On failure
+inspect status, correct the cause and repeat the command.
+
+Keep secrets outside Git and images. Restrict host access to trusted
+clients before enabling workloads. The existing Ollama listener binds
+all interfaces. Check LAN firewall rules separately from tailnet grants.

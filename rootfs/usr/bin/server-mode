@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+mode=${1:-status}
+case "$mode" in
+  status)
+    cat /run/ohi-mode 2>/dev/null || echo "boot defaults or incomplete transition"
+    systemctl show ollama.service -p MemoryMax -p CPUWeight
+    systemctl list-units --all 'ohi-*.service'
+    exit ;;
+  normal) limit=8G; weight=25 ;;
+  streaming) limit=5G; weight=10 ;;
+  research) limit=11G; weight=100 ;;
+  *) echo "Usage: server-mode [status|normal|streaming|research] [--dry-run]" >&2; exit 2 ;;
+esac
+dry=false
+if [[ ${2:-} == --dry-run && $# == 2 ]]; then
+  dry=true
+elif (( $# != 1 )); then
+  exit 2
+fi
+run() {
+  if "$dry"; then echo "$*"; else "$@"; fi
+}
+if ! "$dry"; then
+  (( EUID == 0 )) || { echo "Run as root" >&2; exit 1; }
+  exec 9>/run/ohi-mode.lock
+  flock -n 9 || exit 1
+  awk '/^MemTotal:/ {ok=($2 >= 15*1024*1024)} END {exit !ok}' /proc/meminfo ||
+    { echo "Profiles require a 16 GiB host" >&2; exit 1; }
+fi
+
+# A marker opts a service into mode management. Missing stages are safe.
+services=()
+for file in /etc/ohi/ohi-*.enabled; do
+  [[ -f "$file" ]] || continue
+  name=${file##*/}
+  name=${name%.enabled}
+  [[ "$name" =~ ^ohi-[a-z0-9-]+$ ]] || exit 2
+  if ! "$dry"; then
+    systemctl cat "$name.service" >/dev/null
+  fi
+  services+=("$name")
+done
+run rm -f /run/ohi-mode
+wanted() { grep -Fxq "$mode" "/etc/ohi/$1.enabled"; }
+for name in "${services[@]}"; do
+  if ! wanted "$name"; then run systemctl stop "$name.service"; fi
+done
+# Check current usage before applying a hard ceiling.
+if ! "$dry"; then
+  current=$(systemctl show -p MemoryCurrent --value ollama.service)
+  if [[ "$current" =~ ^[0-9]+$ ]] && (( current >= ${limit%G}*1024**3 )); then
+    echo "Unload idle models before changing the limit" >&2
+    exit 1
+  fi
+fi
+run systemctl set-property --runtime ollama.service "MemoryMax=$limit" "CPUWeight=$weight"
+for name in "${services[@]}"; do
+  if wanted "$name"; then run systemctl start "$name.service"; fi
+done
+if ! "$dry"; then echo "$mode" >/run/ohi-mode; fi
