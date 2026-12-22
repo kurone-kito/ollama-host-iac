@@ -8,9 +8,9 @@ case "$mode" in
     systemctl show ollama.service -p MemoryMax -p CPUWeight
     systemctl list-units --all 'ohi-*.service'
     exit ;;
-  normal) limit=8G; weight=25 ;;
-  streaming) limit=5G; weight=10 ;;
-  research) limit=11G; weight=100 ;;
+  normal) limit=10G; weight=5 ;;
+  streaming) limit=8G; weight=1 ;;
+  research) limit=12G; weight=100 ;;
   *) echo "Usage: server-mode [status|normal|streaming|research] [--dry-run]" >&2; exit 2 ;;
 esac
 dry=false

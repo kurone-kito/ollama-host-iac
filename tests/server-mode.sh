@@ -30,7 +30,7 @@ mode normal --dry-run >/dev/null
 test ! -f "$LOG"
 echo 'MemTotal: 16000000 kB' >"$work/memory"
 mode normal
-grep -q 'MemoryMax=8G' "$LOG"
+grep -q 'MemoryMax=10G' "$LOG"
 printf 'normal\nstreaming\n' > "$work/etc/ohi-game.enabled"
 printf 'normal\nresearch\n' > "$work/etc/ohi-lab.enabled"
 for profile in streaming research
