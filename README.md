@@ -122,3 +122,5 @@ inspect status, correct the cause and repeat the command.
 Keep secrets outside Git and images. Restrict host access to trusted
 clients before enabling workloads. The existing Ollama listener binds
 all interfaces. Check LAN firewall rules separately from tailnet grants.
+
+See [Minecraft setup](docs/minecraft.md) for the optional game server.
