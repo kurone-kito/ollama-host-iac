@@ -4,6 +4,7 @@ ConditionPathExists=/etc/ohi/backup.on
 After=ohi-minecraft.service
 BindsTo=ohi-minecraft.service
 PartOf=ohi-minecraft.service
+RequiresMountsFor=/var/lib/ohi/backups
 
 [Container]
 Image=docker.io/itzg/mc-backup:latest

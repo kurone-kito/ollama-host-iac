@@ -42,6 +42,7 @@ data. An in-game `/stop` only restarts it.
 As root, prepare storage and opt in. Start the sidecar manually if the
 game is already running. Future game starts pull it in automatically.
 The game stays online during a backup. The sidecar only pauses world
+saves. See [storage.md](storage.md) to keep the archives on another disk.
 
 ```sh
 install -d -m 0700 /var/lib/ohi/backups

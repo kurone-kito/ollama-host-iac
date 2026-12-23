@@ -115,7 +115,8 @@ switching does not restart it.
 
 Minecraft also has a higher CPU weight than Ollama in both modes, and the
 gap widens in streaming. The limits leave room for the backup sidecar
-(0.5 GiB) and the OS. Neither Ollama nor Minecraft may use swap.
+(0.5 GiB) and the OS. Neither Ollama nor Minecraft may use swap. See
+[docs/storage.md](docs/storage.md) for hosts with a second disk.
 
 Create root-owned files under `/etc/ohi/ohi-NAME.enabled` listing one
 allowed mode per line for each installed `ohi-NAME.service`. Empty files
