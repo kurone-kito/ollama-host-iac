@@ -10,6 +10,8 @@
   "files.associations": {
     ".gitmessage": "git-commit",
     ".imgbotconfig": "json",
+    "*.container": "properties",
+    "*.network": "properties",
     "LICENSE": "plaintext"
   },
   "git.branchProtection": ["main"],
