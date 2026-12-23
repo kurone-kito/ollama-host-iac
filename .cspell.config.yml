@@ -33,6 +33,7 @@ words:
   - dmsquash
   - erroronfail
   - isomd
+  - itzg
   - kito
   - kuron
   - kurone
@@ -40,6 +41,7 @@ words:
   - nochroot
   - ondisk
   - pxeboot
+  - rcon
   - rootfs
   - smollm
   - xorrisofs
