@@ -5,13 +5,12 @@ mode=${1:-status}
 case "$mode" in
   status)
     cat /run/ohi-mode 2>/dev/null || echo "boot defaults or incomplete transition"
-    systemctl show ollama.service -p MemoryMax -p CPUWeight
+    systemctl show ollama.service ohi-minecraft.service -p Id -p MemoryHigh -p MemoryMax -p CPUWeight
     systemctl list-units --all 'ohi-*.service'
     exit ;;
-  normal) limit=10G; weight=5 ;;
-  streaming) limit=8G; weight=1 ;;
-  research) limit=12G; weight=100 ;;
-  *) echo "Usage: server-mode [status|normal|streaming|research] [--dry-run]" >&2; exit 2 ;;
+  normal) high=8G; limit=9G; weight=5; game_limit=4G; game_weight=500 ;;
+  streaming) high=5G; limit=6G; weight=1; game_limit=5G; game_weight=1000 ;;
+  *) echo "Usage: server-mode [status|normal|streaming] [--dry-run]" >&2; exit 2 ;;
 esac
 dry=false
 if [[ ${2:-} == --dry-run && $# == 2 ]]
@@ -72,7 +71,11 @@ then
     exit 1
   fi
 fi
-run systemctl set-property --runtime ollama.service "MemoryMax=$limit" "CPUWeight=$weight"
+run systemctl set-property --runtime ollama.service \
+  "MemoryHigh=$high" "MemoryMax=$limit" "CPUWeight=$weight"
+# Applies live, so the game keeps running. The Java heap size is unchanged.
+run systemctl set-property --runtime ohi-minecraft.service \
+  "MemoryMax=$game_limit" "CPUWeight=$game_weight"
 for name in "${services[@]}"
 do
   if wanted "$name"

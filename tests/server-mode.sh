@@ -22,26 +22,34 @@ if mode normal
 then
   exit 1
 fi
-if mode invalid
-then
-  exit 1
-fi
+for unknown in invalid research
+do
+  if mode "$unknown"
+  then
+    exit 1
+  fi
+done
 mode normal --dry-run >/dev/null
 test ! -f "$LOG"
 echo 'MemTotal: 16000000 kB' >"$work/memory"
 mode normal
-grep -q 'MemoryMax=10G' "$LOG"
-printf 'normal\nstreaming\n' > "$work/etc/ohi-game.enabled"
-printf 'normal\nresearch\n' > "$work/etc/ohi-lab.enabled"
-for profile in streaming research
+grep -q 'MemoryHigh=8G MemoryMax=9G CPUWeight=5' "$LOG"
+grep -q 'ohi-minecraft.service MemoryMax=4G CPUWeight=500' "$LOG"
+grep -q '^MemoryHigh=8G$' rootfs/usr/lib/systemd/system/ollama.service.d/10-appliance.conf
+grep -q '^MemoryMax=9G$' rootfs/usr/lib/systemd/system/ollama.service.d/10-appliance.conf
+printf 'streaming\n' > "$work/etc/ohi-game.enabled"
+printf 'normal\n' > "$work/etc/ohi-lab.enabled"
+for profile in streaming normal
 do
   : > "$LOG"
   mode "$profile"
   test "$(cat "$work/run/ohi-mode")" = "$profile"
-  test "$(awk '/^(start|stop|set-property) / {print $1}' "$LOG" | xargs)" = 'stop set-property start'
+  test "$(awk '/^(start|stop|set-property) / {print $1}' "$LOG" | xargs)" = 'stop set-property set-property start'
 done
 grep -q 'stop ohi-game.service' "$LOG"
 grep -q 'start ohi-lab.service' "$LOG"
+mode streaming
+grep -q 'ohi-minecraft.service MemoryMax=5G CPUWeight=1000' "$LOG"
 if CURRENT=99999999999 mode streaming
 then
   exit 1
