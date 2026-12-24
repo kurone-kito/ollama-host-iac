@@ -10,6 +10,7 @@ NetworkAlias=minecraft
 Volume=/var/lib/ohi/game:/data:z
 EnvironmentFile=/etc/ohi/game.env
 Environment="ENABLE_RCON=true"
+Environment="ENABLE_WHITELIST=true"
 Environment="INIT_MEMORY=1G"
 Environment="MAX_MEMORY=3G"
 Environment="ONLINE_MODE=true"
