@@ -5,9 +5,11 @@ server modes. Nothing needs to be enabled on the host.
 
 ## Settings
 
-`build.sh` copies `game.env` into the image, where it becomes
-`/etc/ohi/game.env`. See [game.env.example](../game.env.example) for the
-values. The build stops if EULA is not TRUE or VERSION is missing.
+Create `game.env` on the builder, in the root of this repository, by
+copying [game.env.example](../game.env.example). `build.sh` puts it into
+the image as `/etc/ohi/game.env`. The example file itself is not
+installed on the host. The build stops if EULA is not TRUE or VERSION is
+missing.
 
 To change a setting on an installed host, edit `/etc/ohi/game.env` as
 root and run `systemctl restart ohi-minecraft.service`. Set PAPER_BUILD

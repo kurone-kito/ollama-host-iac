@@ -39,6 +39,9 @@ the first boot. Read the
 [Minecraft EULA](https://aka.ms/MinecraftEULA). If you agree, set `EULA`
 to `TRUE` in `game.env`, and list the players in `WHITELIST`.
 
+Run this on the **builder**, in the root of this repository, not on the
+installed host. The host gets the result as `/etc/ohi/game.env`.
+
 ```sh
 cp game.env.example game.env
 vi game.env
