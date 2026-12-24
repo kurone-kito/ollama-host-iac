@@ -23,6 +23,7 @@ PublishPort=127.0.0.1:25565:25565/tcp
 StopTimeout=120
 
 [Service]
+ExecStartPre=/usr/libexec/ohi-minecraft-setup
 MemoryMax=4G
 MemorySwapMax=0
 CPUWeight=500

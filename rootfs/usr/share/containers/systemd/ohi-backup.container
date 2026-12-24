@@ -1,6 +1,5 @@
 [Unit]
 Description=Scheduled game backups
-ConditionPathExists=/etc/ohi/backup.on
 After=ohi-minecraft.service
 BindsTo=ohi-minecraft.service
 PartOf=ohi-minecraft.service

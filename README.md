@@ -7,6 +7,7 @@ on Fedora bootc. Includes the following components:
 
 - htop
 - ollama
+- podman, with a Minecraft server
 - tailscale
 
 ## System requirements
@@ -29,6 +30,18 @@ on Fedora bootc. Includes the following components:
 ```ps1
 wsl --update
 wsl --install FedoraLinux-45
+```
+
+### Configure Minecraft
+
+The image includes a [Minecraft server](docs/minecraft.md) that starts on
+the first boot. Read the
+[Minecraft EULA](https://aka.ms/MinecraftEULA). If you agree, set `EULA`
+to `TRUE` in `game.env`, and list the players in `WHITELIST`.
+
+```sh
+cp game.env.example game.env
+vi game.env
 ```
 
 ### Launch the builder
@@ -101,8 +114,8 @@ ollama run bonsai-2:2b
 ## Optional Podman workloads
 
 The host includes Podman and system Quadlets. Boot starts the original
-appliance services, plus [Minecraft](docs/minecraft.md) once it is
-configured. Run `server-mode status` to inspect the host. Preview with
+appliance services, plus [Minecraft](docs/minecraft.md) and its backups.
+Run `server-mode status` to inspect the host. Preview with
 `server-mode streaming --dry-run`. On a 16 GiB machine run
 `sudo server-mode normal` or `sudo server-mode streaming`. Reboot
 returns to the normal profile. Minecraft keeps running in both modes, and

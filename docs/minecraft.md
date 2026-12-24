@@ -1,62 +1,70 @@
 # Private Minecraft Java server
 
-The server starts at boot and stays up in both server modes once
-`/etc/ohi/game.env` exists. After upgrading memory, run the commands
-below in a root shell. Review the Minecraft EULA yourself. Only set EULA
-to TRUE if you agree. Fill in game.env with EULA, VERSION, PAPER_BUILD
-and WHITELIST (comma-separated player names) on separate lines. Keep the
-exact build and image digest with your recovery records.
+The server and its backups start on the first boot and stay up in both
+server modes. Nothing needs to be enabled on the host.
+
+## Settings
+
+`build.sh` copies `game.env` into the image, where it becomes
+`/etc/ohi/game.env`. See [game.env.example](../game.env.example) for the
+values. The build stops if EULA is not TRUE or VERSION is missing.
+
+To change a setting on an installed host, edit `/etc/ohi/game.env` as
+root and run `systemctl restart ohi-minecraft.service`. Set PAPER_BUILD
+there too if you want to pin one exact Paper build.
 
 The image tag decides the Java version. This host uses `java25`, which
 Paper 26.1 and newer needs. Paper 1.20 to 1.21.11 recommends Java 21, so
-change the tag to `java21` if you stay on those. Always set VERSION. If
-it is missing, the image picks the latest release at every start. Back up
-the world before moving to a newer version, because it cannot go back.
+change the tag to `java21` if you stay on those. Back up the world before
+moving to a newer version, because it cannot go back.
+
+## First boot
+
+The container images and the Paper server are not part of the ISO. The
+host downloads them on the first boot, so it needs an internet connection
+and a few minutes. If the network is not ready, it keeps retrying.
+
+Follow the progress in a root shell. The containers belong to root, so
+plain `podman images` without `sudo` shows an empty list.
 
 ```sh
-install -d -m 0700 /etc/ohi /var/lib/ohi /var/lib/ohi/game
-openssl rand -hex 32 | tr -d '\n' | podman secret create ohi-rcon -
-install -m 0600 /dev/null /etc/ohi/game.env
-vi /etc/ohi/game.env
-systemctl start ohi-minecraft.service
-podman logs ohi-minecraft
+systemctl status ohi-minecraft.service
+journalctl -fu ohi-minecraft.service
+podman images
 ```
 
-Generate the secret once. The game container initializes its own data
-directory. Only loopback TCP 25565 is published. For a private tailnet
-with access policies already tested, use Tailscale Serve in TCP mode
-to forward to 127.0.0.1:25565. Pass `--bg`, otherwise the forwarding
-ends with your terminal session and does not return after a reboot.
+The game is ready when the log shows `Done`. The first start also creates
+the data directories and a random RCON password.
+
+## Connecting
+
+Only players in WHITELIST can join. The game listens on 127.0.0.1:25565,
+so forward it over Tailscale. Never forward RCON.
 
 ```sh
 tailscale serve --bg --tcp=25565 tcp://localhost:25565
 ```
 
-Never forward RCON. Confirm an invited player can connect and cannot
-reach Ollama. Check the allowlist before inviting players. Stop the game
-with `systemctl stop ohi-minecraft.service` before changing versions or
-data. An in-game `/stop` only restarts it.
+## Stopping
+
+Stop the game with `systemctl stop ohi-minecraft.service` before changing
+data. An in-game `/stop` only restarts it. To keep it off across reboots,
+run `systemctl mask --now ohi-minecraft.service`.
 
 ## Scheduled backups
 
-As root, prepare storage and opt in. Start the sidecar manually if the
-game is already running. Future game starts pull it in automatically.
-The game stays online during a backup. The sidecar only pauses world
-saves. See [storage.md](storage.md) to keep the archives on another disk.
-
-```sh
-install -d -m 0700 /var/lib/ohi/backups
-touch /etc/ohi/backup.on
-systemctl start ohi-backup.service
-podman logs ohi-backup
-```
+The sidecar starts and stops with the game. The game stays online during
+a backup, because the sidecar only pauses world saves. Archives are in
+`/var/lib/ohi/backups`. See [storage.md](storage.md) to keep them on
+another disk.
 
 Wait until the game is ready. Before a stream run
 `podman exec ohi-backup backup now`. Verify the archive and check the
 logs for successful save resumption before stopping either service.
 The sidecar uses its own two-hour schedule with seven days of retention.
 Monitor free space, restrict access to archives containing credentials
-and replicate them off-host. Removing backup.on only affects future starts.
+and replicate them off-host. To turn backups off, run
+`systemctl mask --now ohi-backup.service`.
 
 ## Restore drill
 
