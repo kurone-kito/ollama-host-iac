@@ -38,12 +38,12 @@ the data directories and a random RCON password.
 
 ## Connecting
 
-Only players in WHITELIST can join. The game listens on 127.0.0.1:25565,
-so forward it over Tailscale. Never forward RCON.
+Players connect to port 25565 on the host's LAN address or its Tailscale
+address. Only players in WHITELIST can join. Do not forward this port on
+your router. Never publish RCON.
 
-```sh
-tailscale serve --bg --tcp=25565 tcp://localhost:25565
-```
+Hosts set up with an older version of this guide can remove the
+forwarding with `tailscale serve --tcp=25565 off`.
 
 ## Stopping
 
