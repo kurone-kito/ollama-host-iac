@@ -54,6 +54,46 @@ sudo ./build.sh
 ls -lh ./dist
 ```
 
+### Repair the image storage
+
+A build can stop with `can't stat (or find?) lower layer`. Podman's records
+then list an image layer that is gone from the disk. A builder that was
+shut down or a WSL that was stopped during a build may leave this behind.
+Building again, even with `--no-cache`, does not help, because Podman
+still trusts its records.
+
+`build.sh` checks the images it uses before it builds. It discards the
+damaged ones it made itself and downloads the base image again. It never
+removes other images, so it stops when one of them holds on to the damaged
+layers, or when an unfinished build does. In that case, make sure that no
+other Podman command is running, then repair the storage by hand:
+
+```sh
+sudo podman system check --quick
+sudo podman system check --quick --repair
+```
+
+The first command only reports. The second one removes every damaged image
+on the builder, also those of other projects, and unused layers older than
+a day. It keeps containers and volumes.
+
+If it says that an image or a layer is in use by a container, nothing that
+the container needs was removed. List the containers with
+`sudo podman ps -a --external`. A name that ends in `-working-container` is
+left over from an interrupted build. Remove it, then repeat the repair:
+
+```sh
+sudo podman rm --force NAME
+```
+
+If another container uses a damaged image, back up what you need from it.
+Adding `--force` to the repair command removes all containers that depend
+on damaged images.
+
+As a last resort, `sudo podman system reset` empties the storage. It
+deletes **all** containers, images, volumes and networks of the root user,
+not only those of this project.
+
 ## installing
 
 - Storage: Recommended the auto partition setting
