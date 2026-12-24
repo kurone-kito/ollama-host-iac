@@ -8,6 +8,7 @@ NAME="ohi"
 IMAGE="localhost/${NAME}:dev"
 IMAGE_INSTALLER="localhost/${NAME}_installer:dev"
 GAME_ENV="${SRC}/game.env"
+LABEL="io.github.kurone-kito.ohi.build"
 LOCK="/run/ohi-build.lock"
 
 if ! grep -Eiq '^EULA=TRUE[[:space:]]*$' "${GAME_ENV}" 2>/dev/null ||
@@ -57,6 +58,61 @@ stopped() {
 }
 trap stopped HUP INT TERM
 
+# Podman trusts its records and never notices that a layer has vanished from
+# the disk. Mounting an image fails when any of its layers is missing.
+damaged() {
+  podman image exists "$1" &&
+    ! { podman image mount "$1" && podman image unmount "$1"; } >/dev/null
+}
+
+# Write the layers out now, so that a crash after this point cannot lose them.
+flush_storage() {
+  sync --file-system "$(podman info --format '{{.Store.GraphRoot}}')"
+}
+
+# Lists the damaged ones among the given images and the build cache. Images
+# that others built on top of ours count only when they have no name.
+damaged_images() {
+  local image
+  for image in "$@" $({
+    podman images --all --quiet --filter "label=${LABEL}=true"
+    podman images --quiet --filter "label=${LABEL}=final" \
+      --filter dangling=true
+  } | sort -u)
+  do
+    if damaged "${image}"
+    then
+      echo "${image}"
+    fi
+  done
+}
+
+# An image goes only after the images built on it, so repeat while it helps.
+discard_damaged_images() {
+  local image images previous=""
+  images="$(damaged_images "$@")"
+  if [[ -n "${images}" ]]
+  then
+    echo "The image storage is damaged. Discarding the damaged images." >&2
+  fi
+  while [[ -n "${images}" && "${images}" != "${previous}" ]]
+  do
+    previous="${images}"
+    for image in ${images}
+    do
+      podman image rm "${image}" || true
+    done
+    images="$(damaged_images "$@")"
+  done
+}
+
+stop() {
+  echo "$1" >&2
+  echo "If a layer is missing or damaged, see 'Repair the image storage' in" \
+    "README.md." >&2
+  exit 1
+}
+
 WORK="$(mktemp -d /var/tmp/bootc-build.XXXXXX)"
 trap 'rm -rf "${WORK}"' EXIT
 
@@ -70,10 +126,27 @@ tr -d '\r' < "${GAME_ENV}" > "${WORK}/rootfs/etc/ohi/game.env"
 
 cd "${WORK}"
 
-run podman build --network=host --pull=always \
-  -t "${IMAGE}" -f Dockerfile .
-run podman build --network=host --pull=always \
-  -t "${IMAGE_INSTALLER}" -f Dockerfile.installer .
+mapfile -t BASES < <(
+  awk '$1 == "FROM" { print $2 }' Dockerfile Dockerfile.installer | sort -u
+)
+discard_damaged_images "${BASES[@]}" "${IMAGE}" "${IMAGE_INSTALLER}"
+for base in "${BASES[@]}"
+do
+  run podman pull "${base}" || stop "Cannot download ${base}."
+done
+remaining="$(damaged_images "${BASES[@]}")"
+if [[ -n "${remaining}" ]]
+then
+  stop "Still damaged, because something else uses it: ${remaining//$'\n'/ }"
+fi
+flush_storage
+
+run podman build --network=host --pull=never \
+  -t "${IMAGE}" -f Dockerfile . || stop "Cannot build ${IMAGE}."
+run podman build --network=host --pull=never \
+  -t "${IMAGE_INSTALLER}" -f Dockerfile.installer . ||
+  stop "Cannot build ${IMAGE_INSTALLER}."
+flush_storage
 
 run image-builder build \
     --bootc-default-fs ext4 \

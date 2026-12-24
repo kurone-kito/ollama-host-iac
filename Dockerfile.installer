@@ -1,4 +1,6 @@
 FROM quay.io/fedora/fedora-bootc:45
+# Marks the cached steps, so build.sh can tell its own images apart.
+LABEL io.github.kurone-kito.ohi.build=true
 
 RUN dnf install -y \
     anaconda \
@@ -61,3 +63,6 @@ RUN mkdir -p "$(realpath /root)" \
         --add "anaconda dmsquash-live" \
         "/usr/lib/modules/${kernel}/initramfs.img" \
         "${kernel}"
+
+# Images built on top of this one inherit the label. End the mark here.
+LABEL io.github.kurone-kito.ohi.build=final
