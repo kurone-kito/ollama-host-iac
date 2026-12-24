@@ -74,6 +74,12 @@ This rewinds the world, including the Nether, the End, inventories and
 advancements. The allowlist, operators, plugins and `server.properties`
 stay as they are now. The current world is moved aside, not deleted.
 
+These steps, and the reset and undo below, are for Paper 26.1 and newer,
+which keeps every dimension inside `world`. Older versions, and archives
+made with them, also have `world_nether` and `world_the_end` next to it.
+Move and extract those two in the same way, or the dimensions will not
+match.
+
 Run every step in one root shell (`sudo -i`), because later steps use the
 variables set earlier.
 
