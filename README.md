@@ -100,11 +100,23 @@ ollama run bonsai-2:2b
 
 ## Optional Podman workloads
 
-The host includes Podman and system Quadlets. Boot starts only the
-original appliance services. Run `server-mode status` to inspect the
-host. Preview with `server-mode streaming --dry-run`. On a 16 GiB
-machine run `sudo server-mode normal`, `sudo server-mode streaming` or
-`sudo server-mode research`. Reboot resets the profile.
+The host includes Podman and system Quadlets. Boot starts the original
+appliance services, plus [Minecraft](docs/minecraft.md) once it is
+configured. Run `server-mode status` to inspect the host. Preview with
+`server-mode streaming --dry-run`. On a 16 GiB machine run
+`sudo server-mode normal` or `sudo server-mode streaming`. Reboot
+returns to the normal profile. Minecraft keeps running in both modes, and
+switching does not restart it.
+
+| Mode      | Ollama soft / hard limit | Minecraft limit | Purpose             |
+| --------- | ------------------------ | --------------- | ------------------- |
+| normal    | 8 / 9 GiB                | 4 GiB           | Most room for LLMs  |
+| streaming | 5 / 6 GiB                | 5 GiB           | Most room for games |
+
+Minecraft also has a higher CPU weight than Ollama in both modes, and the
+gap widens in streaming. The limits leave room for the backup sidecar
+(0.5 GiB) and the OS. Neither Ollama nor Minecraft may use swap. See
+[docs/storage.md](docs/storage.md) for hosts with a second disk.
 
 Create root-owned files under `/etc/ohi/ohi-NAME.enabled` listing one
 allowed mode per line for each installed `ohi-NAME.service`. Empty files

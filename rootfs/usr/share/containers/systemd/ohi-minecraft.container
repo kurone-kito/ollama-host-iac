@@ -1,8 +1,9 @@
 [Unit]
 Description=Private Minecraft Java server
+ConditionPathExists=/etc/ohi/game.env
 
 [Container]
-Image=docker.io/itzg/minecraft-server:java21
+Image=docker.io/itzg/minecraft-server:java25
 ContainerName=ohi-minecraft
 Network=ohi-game.network
 NetworkAlias=minecraft
@@ -23,8 +24,12 @@ StopTimeout=120
 
 [Service]
 MemoryMax=4G
+MemorySwapMax=0
 CPUWeight=500
-Restart=on-failure
+Restart=always
 RestartSec=15
 TimeoutStartSec=900
 TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

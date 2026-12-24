@@ -43,5 +43,7 @@ words:
   - pxeboot
   - rcon
   - rootfs
+  - sfdisk
   - smollm
+  - udevadm
   - xorrisofs
