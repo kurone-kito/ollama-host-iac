@@ -68,14 +68,117 @@ Monitor free space, restrict access to archives containing credentials
 and replicate them off-host. To turn backups off, run
 `systemctl mask --now ohi-backup.service`.
 
-## Restore drill
+## Restore a backup
 
-1. Check the archive with `tar -tf PATH`. Extract a trusted copy to
-   an empty staging directory. Check level.dat and player data.
-2. Use a separate VM with the matching server build and plugins.
-   Confirm the directory layout and test a login before live recovery.
-3. Stop ohi-minecraft.service and confirm both units have stopped.
-   Rename the old game directory to an unused recovery path.
-4. Put the staged data at /var/lib/ohi/game with the original ownership.
-   Start the game, verify the world and check the sidecar logs.
-   If validation fails, stop both and swap the original directory back.
+This rewinds the world, including the Nether, the End, inventories and
+advancements. The allowlist, operators, plugins and `server.properties`
+stay as they are now. The current world is moved aside, not deleted.
+
+Run every step in one root shell (`sudo -i`), because later steps use the
+variables set earlier.
+
+1. Choose an archive. `ls` shows local time, but the time in the file
+   name is UTC (Japan time minus nine hours).
+
+   ```sh
+   ls -lt /var/lib/ohi/backups
+   ```
+
+2. Copy it aside, because each backup deletes archives older than seven
+   days. Then check that it is readable. The last command must print
+   `./world/level.dat` without an error.
+
+   ```sh
+   name=world-REPLACE_ME.tar.gz
+   archive="/var/lib/ohi/$name"
+   cp -a "/var/lib/ohi/backups/$name" "$archive"
+   tar -tzf "$archive" ./world/level.dat
+   ```
+
+3. Back up the current state. Skip this if the game no longer starts.
+   Continue once the new archive is listed.
+
+   ```sh
+   podman exec ohi-backup backup now
+   ls -lt /var/lib/ohi/backups | head -n 3
+   ```
+
+4. Stop the game and the backups. Neither line may say `active`.
+
+   ```sh
+   systemctl stop ohi-backup.service ohi-minecraft.service
+   systemctl is-active ohi-backup.service ohi-minecraft.service
+   ```
+
+5. Move the current world aside and extract the old one.
+
+   ```sh
+   old="/var/lib/ohi/old-worlds/$(date +%Y%m%d-%H%M%S)"
+   install -d -m 0700 "$old"
+   mv /var/lib/ohi/game/world "$old/"
+   tar --numeric-owner -xpf "$archive" -C /var/lib/ohi/game ./world
+   ```
+
+6. Start the game, wait for `Done` in the log, then join and check. The
+   backups start again by themselves.
+
+   ```sh
+   systemctl start ohi-minecraft.service
+   journalctl -fu ohi-minecraft.service
+   ```
+
+VERSION must be the same as when the archive was made, or newer. A newer
+version converts the world, and it cannot go back.
+
+## Reset the world
+
+This starts a new world. It removes everything built or collected,
+including inventories, advancements and game rules. The allowlist,
+operators, bans, plugins and settings stay. Plugins may keep their own
+data about the old world under `/var/lib/ohi/game/plugins`.
+
+1. Follow steps 3 and 4 of [Restore a backup](#restore-a-backup). To keep
+   the old world for longer than seven days, also copy its archive out of
+   `/var/lib/ohi/backups`.
+2. To choose the seed, add a line such as `SEED=12345` to
+   `/etc/ohi/game.env`. For a random seed after using a fixed one, leave
+   the value empty (`SEED=`). Deleting the line keeps the last seed.
+3. Move the world aside and start the game, which creates a new one.
+
+   ```sh
+   old="/var/lib/ohi/old-worlds/$(date +%Y%m%d-%H%M%S)"
+   install -d -m 0700 "$old"
+   mv /var/lib/ohi/game/world "$old/"
+   systemctl start ohi-minecraft.service
+   journalctl -fu ohi-minecraft.service
+   ```
+
+## Undo a restore or reset
+
+Set `old` to the directory that holds the world you want back.
+
+```sh
+ls /var/lib/ohi/old-worlds
+old=/var/lib/ohi/old-worlds/REPLACE_ME
+systemctl stop ohi-backup.service ohi-minecraft.service
+mv /var/lib/ohi/game/world "$old/world.undone"
+mv "$old/world" /var/lib/ohi/game/
+systemctl start ohi-minecraft.service
+```
+
+After a few days without problems, free the space by deleting that
+directory under `old-worlds` and the copied archive.
+
+## Recover on a new host
+
+Archives also hold the settings and plugin data, but no `*.jar` files, so
+plugins must be downloaded again.
+
+1. Install the host, let the first boot finish and stop both services.
+2. Copy the archive to the host and check it as described above.
+3. Move the new world aside, then extract the whole archive by running
+   the `tar` command from the restore steps without `./world`.
+4. Put the plugin files back into `/var/lib/ohi/game/plugins` and start
+   the game.
+
+Try this once in a separate VM before you need it.
