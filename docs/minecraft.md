@@ -177,14 +177,21 @@ directory under `old-worlds` and the copied archive.
 
 ## Recover on a new host
 
-Archives also hold the settings and plugin data, but no `*.jar` files, so
-plugins must be downloaded again.
+Archives also hold the server settings and plugin data, but not:
+
+- **`/etc/ohi/game.env`**, which sets VERSION, WHITELIST and SEED. Copy
+  it off the host whenever you change it. A new host starts with the copy
+  from its ISO, which may name an older version.
+- **`*.jar` files**, so plugins must be downloaded again.
 
 1. Install the host, let the first boot finish and stop both services.
 2. Copy the archive to the host and check it as described above.
 3. Move the new world aside, then extract the whole archive by running
    the `tar` command from the restore steps without `./world`.
-4. Put the plugin files back into `/var/lib/ohi/game/plugins` and start
+4. Put your saved `game.env` back at `/etc/ohi/game.env`. Without a saved
+   copy, edit VERSION there to the version of the archived world or newer.
+   An older server cannot open the world and may damage it.
+5. Put the plugin files back into `/var/lib/ohi/game/plugins` and start
    the game.
 
 Try this once in a separate VM before you need it.
