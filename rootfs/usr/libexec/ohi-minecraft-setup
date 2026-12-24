@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Prepares what Minecraft and its backups need. Safe to run on every start.
+set -euo pipefail
+
+for dir in /var/lib/ohi /var/lib/ohi/game /var/lib/ohi/backups
+do
+  [[ -d "$dir" ]] || install -d -m 0700 "$dir"
+done
+
+if ! podman secret exists ohi-rcon
+then
+  head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n' |
+    podman secret create ohi-rcon -
+fi
